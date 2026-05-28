@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.neo4j.core.schema.Property;
 import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -18,6 +19,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class Publicacion {
 
+    // CAMBIO: Se explicita el mapeo de la propiedad para evitar discrepancias de nombres en Neo4j.
     // Identificador interno generado por Neo4j.
     @Id
     @GeneratedValue
@@ -30,6 +32,7 @@ public class Publicacion {
     private LocalDateTime fechaCreacion;
 
     // Indica si la publicacion fue verificada.
+    @Property("esVerificada")
     private Boolean esVerificada;
 
     // Cantidad total de veces que fue compartida.

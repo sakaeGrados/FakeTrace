@@ -6,15 +6,16 @@
     <title>FakeTrace - Ranking</title>
     <style>
         :root {
-            --bg: #0f141b;
-            --panel: #171d26;
-            --panel-2: #1f2733;
+            /* Variables unificadas con el dashboard para consistencia visual */
+            --bg: #0f1117; /* fondo */
+            --panel: #1a1d27; /* tarjetas y paneles */
+            --panel-2: #232836;
             --text: #edf2f7;
             --muted: #9aa7b7;
-            --line: #2d3746;
-            --accent: #32d0a0;
-            --danger: #ff5c7a;
-            --normal: #7d8794;
+            --line: #2b3243;
+            --accent: #00d4aa; /* color acento */
+            --false: #ff4757; /* color para "Falsa" / alertas */
+            --true: #2ed573; /* color para verificado */
         }
 
         * { box-sizing: border-box; }
@@ -30,28 +31,40 @@
             position: sticky;
             top: 0;
             z-index: 10;
+            padding: 18px 32px;
+            background: rgba(15, 17, 23, 0.96);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(8px);
+        }
+
+        .header-inner {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 16px 28px;
-            background: rgba(15, 20, 27, 0.96);
-            border-bottom: 1px solid var(--line);
+            gap: 24px;
         }
 
-        .brand { font-size: 22px; font-weight: 700; }
-        nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .brand { display:flex; flex-direction:column; gap:4px; }
+        .brand-title { font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
+        .brand-subtitle { color: #aaaaaa; font-size: 13px; }
 
+        nav { display: flex; gap: 10px; flex-wrap: wrap; }
         nav a {
             color: var(--muted);
             text-decoration: none;
-            padding: 9px 12px;
-            border-radius: 6px;
+            padding: 10px 14px;
+            border-radius: 999px;
             font-size: 14px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
         }
-
         nav a.active, nav a:hover {
             color: var(--text);
             background: var(--panel-2);
+            border-color: rgba(0, 212, 170, 0.3);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.08);
         }
 
         main {
@@ -65,29 +78,111 @@
         .error {
             min-height: 22px;
             margin-bottom: 14px;
-            color: var(--danger);
+            /* Comentario: usar variable --false para errores/alertas */
+            color: var(--false);
             font-weight: 600;
         }
 
         .grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 360px;
+            display: flex; /* usar flex para permitir align-items: stretch y que ambos cards tengan igual altura */
             gap: 18px;
+            align-items: stretch; /* asegurar que ambos cards (Top10 y Bots) tengan la misma altura */
+            height: 780px; /* Contenedor padre con altura fija para anclar ambos cards */
+            box-sizing: border-box; /* asegurar que padding no cambie la altura */
+            overflow: hidden; /* evitar que hijos desborden el contenedor padre */
         }
 
         .panel {
             background: var(--panel);
             border: 1px solid var(--line);
-            border-radius: 8px;
+            border-radius: 12px;
             padding: 18px;
             min-width: 0;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
+        }
+        /* Comentario: hacer que los paneles hijos del grid sean contenedores flexibles
+           para poder fijar el título fuera del área scrolleable y permitir que la lista
+           interna ocupe el espacio restante (flex:1). */
+        .grid > article.panel, .grid > aside.panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0; /* importante para que el scrolling interno funcione en Firefox/Chrome */
+            height: 100%; /* asegurar que ocupen la altura completa del contenedor padre */
+        }
+        /* Comentario: permitir que los panels se estiren en altura usando flex; mantener ancho fijo para el panel derecho */
+        .grid > article.panel { flex: 1; }
+        .grid > aside.panel { flex: 0 0 360px; width: 360px; }
+
+        .panel h2 { margin: 0 0 16px; font-size: 1.1rem; color: #aaaaaa; font-weight: 700; flex-shrink: 0; }
+
+        /* METRIC CARDS: estilo tomado del dashboard para consistencia visual */
+        .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 12px; }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 18px 18px 10px 18px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
         }
 
-        .panel h2 { margin: 0 0 16px; font-size: 20px; }
+        .card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
+        }
+
+        .card-header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+        .card-title { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:0.6px; }
+        .card-icon { font-size:18px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3)); }
+
+        .card strong { display:block; margin-top:10px; font-size:36px; }
+        .trend { margin-top:8px; display:inline-flex; align-items:center; gap:6px; background: rgba(0, 212, 170, 0.1); color: var(--accent); padding:4px 10px; border-radius:999px; font-size:12px; }
+
+        .card.accent-bots::before { background: var(--false); }
+        .card.accent-shares::before { background: var(--accent); }
+
+        /* Pos badge y progreso */
+        .pos-badge { width: 40px; height: 40px; border-radius: 999px; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; }
+        .pos-1 { background: #ffd700; color: #111; }
+        .pos-2 { background: #c0c0c0; color: #111; }
+        .pos-3 { background: #cd7f32; color: #fff; }
+        .pos-rest { background: #7d8794; color: #fff; }
+
+        /* Resaltar fila 1 con borde sutil dorado (borde izquierdo) */
+        tr.pos-1 td:first-child { border-left: 6px solid rgba(255,215,0,0.18); padding-left: 10px; }
+
+        .progress-wrap { background: rgba(255,255,255,0.03); height: 10px; border-radius: 999px; margin-top:6px; overflow:hidden; }
+        .progress { height: 10px; background: linear-gradient(90deg, var(--accent), #7aa5ff); width: 0%; border-radius: 999px; }
+
+        .user-col { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .followers-col, .shares-col { text-align: right; white-space: nowrap; }
+
+        /* Bots: borde izquierdo rojo y badge grande con punto parpadeante */
+        .bot-card { border-left: 4px solid var(--false); background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent), var(--panel-2); padding:12px; border-radius:8px; }
+        .badge.bot-big { background: rgba(255,71,87,0.14); color: #fff; padding:8px 12px; border-radius: 999px; font-weight:800; display:inline-flex; gap:8px; align-items:center; }
+        .badge.bot-big .dot { width:8px; height:8px; border-radius:50%; background: #fff; display:inline-block; animation: blink 1s infinite; }
+        @keyframes blink { 0% {opacity:1} 50% {opacity:0} 100% {opacity:1} }
+
+        .badge.bot-table { background: rgba(255,71,87,0.12); color: var(--false); }
+        .badge.verificado { background: rgba(46,213,115,0.12); color: var(--true); }
+        .badge.normal { background: rgba(125,135,148,0.18); color: var(--muted); }
 
         table {
             width: 100%;
             border-collapse: collapse;
+        }
+        /* Comentario: contenedor con scroll interno para la tabla Top10 */
+        .table-scroll {
+            overflow-y: auto;
+            flex: 1; /* ocupar el espacio restante dentro del panel */
+            min-height: 0; /* crítico para que el scroll funcione dentro de flex container */
         }
 
         th, td {
@@ -110,25 +205,27 @@
             white-space: nowrap;
         }
 
-        .badge.bot { background: rgba(255, 92, 122, 0.15); color: var(--danger); }
-        .badge.verificado { background: rgba(50, 208, 160, 0.15); color: var(--accent); }
-        .badge.normal { background: rgba(125, 135, 148, 0.18); color: var(--normal); }
+        .badge.bot { background: rgba(255, 71, 87, 0.14); color: var(--false); }
+        .badge.verificado { background: rgba(46,213,115,0.12); color: var(--true); }
+        .badge.normal { background: rgba(125,135,148,0.18); color: var(--muted); }
 
         .bot-list {
             display: grid;
             gap: 10px;
+            /* Comentario: overflow fijo para que la barra sea siempre visible y funcione en todos los navegadores */
+            flex: 1;
+            overflow-y: scroll; /* siempre mostrar scrollbar */
+            min-height: 0;
+            padding-right: 6px; /* espacio para scrollbar */
+            scrollbar-width: thin;
+            scrollbar-color: #ff4757 #1a1d27; /* thumb / track para Firefox */
         }
+        /* Scrollbar personalizado para WebKit (Chrome, Edge, Safari) */
+        .bot-list::-webkit-scrollbar { width: 6px; }
+        .bot-list::-webkit-scrollbar-thumb { background: #ff4757; border-radius: 6px; }
+        .bot-list::-webkit-scrollbar-track { background: #1a1d27; }
 
-        .bot-card {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding: 12px;
-            background: var(--panel-2);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-        }
+        .bot-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; }
 
         .bot-card span { color: var(--muted); font-size: 13px; }
 
@@ -140,14 +237,18 @@
 </head>
 <body>
 <header>
-    <div class="brand">FakeTrace</div>
-    <nav>
-        <a href="index.html">Dashboard</a>
-        <a href="publicacion.html">Publicacion</a>
-        <a class="active" href="ranking.html">Ranking</a>
-        <a href="rastrear.html">Rastrear</a>
-        <a id="logout-link" href="login.html">Salir</a>
-    </nav>
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-title">🔍 FakeTrace</div>
+            <div class="brand-subtitle">Inteligencia de propagación y verificación</div>
+        </div>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a href="publicacion.html">Publicacion</a>
+            <a class="active" href="ranking.html">Ranking</a>
+            <a href="rastrear.html">Rastrear</a>
+        </nav>
+    </div>
 </header>
 
 <main>
@@ -155,12 +256,38 @@
     <p class="subtitle">Ranking de usuarios por actividad y deteccion de comportamiento automatizado.</p>
     <div id="error-msg" class="error"></div>
 
+    <section class="metrics">
+        <article class="card accent-users fade-in" style="animation-delay: 0.05s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">👑</span>Total superpropagadores</div>
+            </div>
+            <strong id="metric-super">-</strong>
+            <div class="trend">top activos</div>
+        </article>
+        <article class="card accent-bots fade-in" style="animation-delay: 0.1s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">🤖</span>Total bots detectados</div>
+            </div>
+            <strong id="metric-bots">-</strong>
+            <div class="trend">monitoreo</div>
+        </article>
+        <article class="card accent-shares fade-in" style="animation-delay: 0.15s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">🔁</span>Compartido máximo</div>
+            </div>
+            <strong id="metric-maxcompartidos">-</strong>
+            <div class="trend">valor máximo</div>
+        </article>
+    </section>
+
     <section class="grid">
         <article class="panel">
             <h2>Top 10</h2>
+            <div class="table-scroll">
             <table>
                 <thead>
                 <tr>
+                    <th style="width:72px">Pos</th>
                     <th>Usuario</th>
                     <th>Seguidores</th>
                     <th>Estado</th>
@@ -169,34 +296,27 @@
                 </thead>
                 <tbody id="tabla-ranking"></tbody>
             </table>
+            </div>
         </article>
 
         <aside class="panel">
-            <h2>Bots detectados</h2>
+            <h2 id="bots-title">Bots detectados</h2>
             <div id="lista-bots" class="bot-list"></div>
         </aside>
     </section>
 </main>
 
 <script>
+    // Elemento para mostrar errores
     const errorMsg = document.getElementById('error-msg');
+    // Conjunto de IDs detectados como bots (se carga al inicio)
     let botsDetectados = new Set();
+    const apiOrigin = 'http://localhost:8080';
 
-    // Verifica que exista una sesion local antes de mostrar el ranking.
-    function verificarLogin() {
-        if (sessionStorage.getItem('faketraceAuth') !== 'true') {
-            window.location.href = 'login.html';
-        }
-    }
-
-    // Cierra la sesion local y vuelve al login.
-    function configurarLogout() {
-        document.getElementById('logout-link').addEventListener('click', (event) => {
-            event.preventDefault();
-            sessionStorage.removeItem('faketraceAuth');
-            sessionStorage.removeItem('faketraceUser');
-            window.location.href = 'login.html';
-        });
+    // Comentario: función para formatear números con separador de miles (puntos)
+    function formatNumber(n) {
+        const num = Number(n) || 0;
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
 
     function mostrarError(mensaje) {
@@ -204,52 +324,86 @@
     }
 
     async function obtenerJson(url, mensajeError) {
-        const response = await fetch(url);
+        const targetUrl = url.startsWith('http') ? url : `${apiOrigin}${url}`;
+        const response = await fetch(targetUrl);
         if (!response.ok) throw new Error(mensajeError);
         return response.json();
     }
 
+    // Comentario: badge en la tabla de ranking (prioriza marcar bots)
     function badgeUsuario(usuario) {
-        if (botsDetectados.has(usuario.id)) return '<span class="badge bot">Bot</span>';
+        if (botsDetectados.has(usuario.id)) return '<span class="badge bot-table">Bot</span>';
         if (usuario.verificado) return '<span class="badge verificado">Verificado</span>';
         return '<span class="badge normal">Normal</span>';
     }
 
-    // Carga la lista de usuarios detectados como bots.
+    // Carga la lista de usuarios detectados como bots y renderiza tarjetas estilizadas.
     async function cargarBots() {
         const bots = await obtenerJson('/api/ranking/bots', 'No se pudieron cargar los bots');
         botsDetectados = new Set(bots.map(usuario => usuario.id));
+
+        // Actualizar el título con el contador de bots
+        const botsTitle = document.getElementById('bots-title');
+        if (botsTitle) botsTitle.textContent = `Bots detectados (${bots.length})`;
 
         const contenedor = document.getElementById('lista-bots');
         contenedor.innerHTML = bots.length ? bots.map(usuario => `
             <div class="bot-card">
                 <div>
-                    <strong>${usuario.nombre ?? '-'}</strong><br>
-                    <span>${usuario.cantSeguidores ?? 0} seguidores</span>
+                    <strong>🤖 ${usuario.nombre ?? '-'}</strong><br>
+                    <span>${formatNumber(usuario.cantSeguidores ?? 0)} seguidores</span>
                 </div>
-                <span class="badge bot">Bot</span>
+                <div>
+                    <span class="badge bot-big"><span class="dot"></span>Bot</span>
+                </div>
             </div>
         `).join('') : '<p>No hay bots detectados.</p>';
     }
 
-    // Carga el ranking de superpropagadores y aplica badges visuales.
+    // Carga el ranking de superpropagadores y aplica posiciones, barras de progreso y formato de números.
     async function cargarRanking() {
         const ranking = await obtenerJson('/api/ranking/superpropagadores', 'No se pudo cargar el ranking');
         const tbody = document.getElementById('tabla-ranking');
-        tbody.innerHTML = ranking.map(item => {
+
+        // Tomar top 10 y calcular el máximo de compartidos para las barras de progreso
+        const top = (ranking ?? []).slice(0, 10);
+        const maxCompartidos = Math.max(...top.map(i => Number(i.cantidadCompartidos) || 0), 1);
+
+        // Actualizar métricas superiores
+        const metricSuper = document.getElementById('metric-super');
+        const metricBots = document.getElementById('metric-bots');
+        const metricMax = document.getElementById('metric-maxcompartidos');
+        if (metricSuper) metricSuper.textContent = formatNumber(ranking.length);
+        if (metricBots) metricBots.textContent = formatNumber(botsDetectados.size);
+        if (metricMax) metricMax.textContent = formatNumber(maxCompartidos);
+
+        // Renderizar filas con posición, formato y barra de progreso
+        tbody.innerHTML = top.map((item, idx) => {
+            const pos = idx + 1;
             const usuario = item.usuario ?? item;
+            const seguidores = formatNumber(usuario.cantSeguidores ?? 0);
+            const compartidos = Number(item.cantidadCompartidos) || 0;
+            const percent = Math.round((compartidos / maxCompartidos) * 100);
+            const badge = badgeUsuario(usuario);
+            const posClass = pos === 1 ? 'pos-1' : pos === 2 ? 'pos-2' : pos === 3 ? 'pos-3' : 'pos-rest';
+            const posBadge = `<div class="pos-badge ${posClass}">${pos}</div>`;
+
             return `
-                <tr>
-                    <td>${usuario.nombre ?? '-'}</td>
-                    <td>${usuario.cantSeguidores ?? 0}</td>
-                    <td>${badgeUsuario(usuario)}</td>
-                    <td>${item.cantidadCompartidos ?? 0}</td>
+                <tr class="${posClass}">
+                    <td class="pos-col">${posBadge}</td>
+                    <td class="user-col">${usuario.nombre ?? '-'}</td>
+                    <td class="followers-col">${seguidores}</td>
+                    <td class="status-col">${badge}</td>
+                    <td class="shares-col">
+                        <div class="share-number">${formatNumber(compartidos)}</div>
+                        <div class="progress-wrap"><div class="progress" style="width:${percent}%"></div></div>
+                    </td>
                 </tr>
             `;
         }).join('');
     }
 
-    // Inicializa la pantalla cargando bots antes del ranking para poder marcar badges.
+    // Inicializa la pantalla: cargar bots antes para poder marcar badges en el ranking.
     async function iniciarRanking() {
         try {
             await cargarBots();
@@ -259,9 +413,11 @@
         }
     }
 
-    verificarLogin();
-    configurarLogout();
     iniciarRanking();
+
+    // Comentario: confiar en flexbox (align-items: stretch) para igualar alturas entre Top10 y Bots;
+    // Se eliminaron ajustes JS que fijaban max-height para evitar alturas hardcodeadas.
+
 </script>
 </body>
 </html>

@@ -11,6 +11,10 @@ import java.util.Map;
 @Repository
 public interface FuenteRepository extends Neo4jRepository<Fuente, Long> {
 
+    // Conteo simple sin usar id() interno.
+    @Query("MATCH (f:Fuente) RETURN count(f)")
+    long countFuentes();
+
     // Fuentes ordenadas por la cantidad de publicaciones falsas que originaron.
     @Query("MATCH (f:Fuente)<-[:ORIGINADA_EN]-(p:Publicacion {esVerificada: false}) " +
            "WITH f, count(p) AS cantidadPublicacionesFalsas " +

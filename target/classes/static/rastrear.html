@@ -195,7 +195,6 @@
         <a href="publicacion.html">Publicacion</a>
         <a href="ranking.html">Ranking</a>
         <a class="active" href="rastrear.html">Rastrear</a>
-        <a id="logout-link" href="login.html">Salir</a>
     </nav>
 </header>
 
@@ -228,23 +227,7 @@
 
 <script>
     const errorMsg = document.getElementById('error-msg');
-
-    // Verifica que exista una sesion local antes de mostrar el rastreo.
-    function verificarLogin() {
-        if (sessionStorage.getItem('faketraceAuth') !== 'true') {
-            window.location.href = 'login.html';
-        }
-    }
-
-    // Cierra la sesion local y vuelve al login.
-    function configurarLogout() {
-        document.getElementById('logout-link').addEventListener('click', (event) => {
-            event.preventDefault();
-            sessionStorage.removeItem('faketraceAuth');
-            sessionStorage.removeItem('faketraceUser');
-            window.location.href = 'login.html';
-        });
-    }
+    const apiOrigin = 'http://localhost:8080';
 
     function mostrarError(mensaje) {
         errorMsg.textContent = mensaje;
@@ -255,7 +238,8 @@
     }
 
     async function obtenerJson(url, mensajeError) {
-        const response = await fetch(url);
+        const targetUrl = url.startsWith('http') ? url : `${apiOrigin}${url}`;
+        const response = await fetch(targetUrl);
         if (!response.ok) throw new Error(mensajeError);
         return response.json();
     }
@@ -320,8 +304,6 @@
 
     document.getElementById('cadena-btn').addEventListener('click', cargarCadena);
     document.getElementById('camino-btn').addEventListener('click', cargarCamino);
-    verificarLogin();
-    configurarLogout();
     cargarCadena();
 </script>
 </body>

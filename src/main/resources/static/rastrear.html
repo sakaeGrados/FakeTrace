@@ -6,15 +6,15 @@
     <title>FakeTrace - Rastrear</title>
     <style>
         :root {
-            --bg: #0f141b;
-            --panel: #171d26;
-            --panel-2: #1f2733;
+            --bg: #0f1117; /* fondo principal */
+            --panel: #1a1d27; /* tarjetas */
+            --panel-2: #232836;
             --text: #edf2f7;
             --muted: #9aa7b7;
-            --line: #2d3746;
-            --accent: #32d0a0;
-            --accent-2: #5ca8ff;
-            --danger: #ff5c7a;
+            --line: #2b3243;
+            --accent: #00d4aa; /* color acento solicitado */
+            --false: #ff4757; /* color para 'Falsa' */
+            --true: #2ed573; /* color para 'Verificada' */
         }
 
         * { box-sizing: border-box; }
@@ -30,33 +30,46 @@
             position: sticky;
             top: 0;
             z-index: 10;
+            padding: 18px 32px;
+            /* Comentario: fondo del header estandarizado para coincidir con el dashboard */
+            background: #0d0f1a;
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(8px);
+        }
+
+        .header-inner {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 16px 28px;
-            background: rgba(15, 20, 27, 0.96);
-            border-bottom: 1px solid var(--line);
+            gap: 24px;
         }
 
-        .brand { font-size: 22px; font-weight: 700; }
-        nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .brand { display:flex; flex-direction:column; gap:4px; }
+        .brand-title { font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
+        .brand-subtitle { color: #aaaaaa; font-size: 13px; }
 
+        nav { display: flex; gap: 10px; flex-wrap: wrap; }
         nav a {
             color: var(--muted);
             text-decoration: none;
-            padding: 9px 12px;
-            border-radius: 6px;
+            padding: 10px 14px;
+            border-radius: 999px;
             font-size: 14px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
         }
-
         nav a.active, nav a:hover {
             color: var(--text);
             background: var(--panel-2);
+            border-color: rgba(0, 212, 170, 0.3);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.08);
         }
 
         main {
-            width: min(1180px, calc(100% - 32px));
-            margin: 28px auto 44px;
+            width: min(1180px, calc(100% - 32px)); /* Alinear ancho con header-inner y otras pantallas */
+            margin: 28px auto 44px; /* centrar container */
         }
 
         h1 { margin: 0 0 8px; font-size: 30px; }
@@ -71,114 +84,122 @@
 
         .grid {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 420px;
+            grid-template-columns: minmax(0, 1fr) 360px; /* Ajustado para consistencia con otros layouts y para que el botón no se corte */
             gap: 18px;
         }
 
         .panel {
             background: var(--panel);
             border: 1px solid var(--line);
-            border-radius: 8px;
+            border-radius: 12px;
             padding: 18px;
             min-width: 0;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
         }
-
-        .panel h2 { margin: 0 0 16px; font-size: 20px; }
-
-        .toolbar {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        input, button {
+        /* METRIC CARDS: estilo tomado del dashboard para consistencia visual */
+        .metrics { width: 100%; margin-bottom: 18px; }
+        .metrics-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+        .card {
+            background: var(--panel);
             border: 1px solid var(--line);
-            border-radius: 6px;
-            padding: 11px 12px;
-            font-size: 15px;
+            border-radius: 12px;
+            padding: 18px 18px 10px 18px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
         }
-
-        input {
-            min-width: 150px;
-            background: var(--panel-2);
-            color: var(--text);
-        }
-
-        button {
+        .card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
             background: var(--accent);
-            color: #06110d;
-            font-weight: 700;
-            cursor: pointer;
         }
+        .card-header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+        .card-title { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:0.6px; }
+        .card-icon { font-size:18px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3)); }
+        .card strong { display:block; margin-top:10px; font-size:36px; color:var(--text); }
+        .trend { margin-top:8px; display:inline-flex; align-items:center; gap:6px; background: rgba(0, 212, 170, 0.1); color: var(--accent); padding:4px 10px; border-radius:999px; font-size:12px; }
+        /* Borde izquierdo especifico para cada tarjeta */
+        .card.accent-chain::before { background: var(--accent); }
+        .card.accent-connected::before { background: #f9ca24; }
+
+        .panel h2 { margin: 0 0 16px; font-size: 1.1rem; color: #aaaaaa; font-weight: 700; }
+
+        /* Buscadores y botones rediseñados para proyección (estilo index/publicacion) */
+        /* Toolbar usada en ambos cards: inputs y botones alineados en fila */
+        .toolbar { display:flex; gap:8px; align-items:center; margin-bottom:18px; flex-wrap:nowrap; }
+        .toolbar input { flex: 1 1 90px; min-width: 90px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 15px; }
+        .toolbar button { background: var(--accent); color: #06110d; font-weight: 800; padding: 10px 14px; border-radius: 12px; border: none; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 212, 170, 0.08); font-size: 15px; flex: 0 0 auto; }
+
+        /* Contenedor con scroll interno para la cadena completa */
+        .timeline-container {
+            height: 520px; /* altura fija solicitada */
+            overflow-y: auto;
+            padding-right: 8px; /* espacio para scrollbar */
+            border-radius: 8px;
+            box-sizing: border-box; /* asegurar que padding no haga overflow */
+        }
+        /* Estilo de scrollbar personalizado (WebKit + Firefox) */
+        .timeline-container::-webkit-scrollbar { width: 10px; }
+        .timeline-container::-webkit-scrollbar-thumb { background: rgba(0,212,170,0.22); border-radius: 8px; }
+        .timeline-container { scrollbar-width: thin; scrollbar-color: rgba(0,212,170,0.22) transparent; }
 
         .timeline {
             position: relative;
             display: grid;
             gap: 18px;
-            padding-left: 24px;
+            padding-left: 56px; /* espacio para badge y linea */
         }
 
+        /* Línea vertical punteada que conecta los nodos */
         .timeline::before {
             content: "";
             position: absolute;
-            left: 8px;
+            left: 28px;
             top: 8px;
             bottom: 8px;
             width: 2px;
-            background: var(--line);
+            /* Comentario: linea punteada usando gradiente repetido */
+            background: repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 10px);
         }
 
         .step {
-            position: relative;
-            padding: 14px;
-            background: var(--panel-2);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-        }
-
-        .step::before {
-            content: "";
-            position: absolute;
-            left: -22px;
-            top: 18px;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: var(--accent-2);
-            border: 2px solid var(--bg);
-        }
-
-        .step strong { display: block; margin-bottom: 4px; }
-        .step span { color: var(--muted); font-size: 13px; }
-
-        .path {
-            display: grid;
-            gap: 10px;
-            counter-reset: paso;
-        }
-
-        .path-item {
-            counter-increment: paso;
             display: flex;
+            gap: 12px;
             align-items: center;
-            gap: 10px;
-            padding: 12px;
+            padding: 12px 14px;
             background: var(--panel-2);
             border: 1px solid var(--line);
             border-radius: 8px;
         }
 
-        .path-item::before {
-            content: counter(paso);
-            display: inline-grid;
-            place-items: center;
-            flex: 0 0 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: var(--accent);
-            color: #06110d;
-            font-weight: 700;
+        .jump { flex: 0 0 48px; display:flex; align-items:center; justify-content:center; position:relative; }
+        .jump-badge { width:36px; height:36px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; color:#06110d; border:2px solid var(--bg); }
+        .jump-badge.origin { background: var(--true); color: #06110d; }
+
+        .step-body { flex: 1; }
+        .step-body strong { display:block; margin-bottom:6px; }
+        .step-body span { color: var(--muted); font-size:13px; }
+        .origin-pill { display:inline-block; margin-left:8px; padding:3px 8px; background: rgba(46,213,115,0.12); color:var(--true); border-radius:999px; font-weight:700; font-size:12px; }
+
+
+        /* Camino: pasos horizontales con flechas */
+        .path-steps { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+        .path-step { display:flex; gap:10px; align-items:center; padding:12px 14px; background: var(--panel-2); border:1px solid var(--line); border-radius:8px; }
+        .path-step .step-icon { font-size:20px; }
+        .path-step .step-name { display:flex; flex-direction:column; }
+        .arrow { color: var(--muted); font-size:20px; }
+        .path-error { color: var(--false); font-weight:700; background: rgba(255,71,87,0.06); padding:10px; border-radius:8px; border:1px solid rgba(255,71,87,0.12); }
+
+        /* Ajustes responsivos */
+        @media (max-width: 960px) {
+            header { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .grid { grid-template-columns: 1fr; display: block; }
+            .timeline { padding-left: 48px; }
+            .toolbar { flex-wrap: wrap; gap: 10px; }
         }
 
         @media (max-width: 960px) {
@@ -189,14 +210,18 @@
 </head>
 <body>
 <header>
-    <div class="brand">FakeTrace</div>
-    <nav>
-        <a href="index.html">Dashboard</a>
-        <a href="publicacion.html">Publicacion</a>
-        <a href="ranking.html">Ranking</a>
-        <a class="active" href="rastrear.html">Rastrear</a>
-        <a id="logout-link" href="login.html">Salir</a>
-    </nav>
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-title">🔍 FakeTrace</div>
+            <div class="brand-subtitle">Inteligencia de propagación y verificación</div>
+        </div>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a href="publicacion.html">Publicacion</a>
+            <a href="ranking.html">Ranking</a>
+            <a class="active" href="rastrear.html">Rastrear</a>
+        </nav>
+    </div>
 </header>
 
 <main>
@@ -204,14 +229,29 @@
     <p class="subtitle">Consulta cadenas de propagacion y caminos cortos entre usuarios.</p>
     <div id="error-msg" class="error"></div>
 
+    <section class="metrics">
+        <div class="metrics-inner">
+        <article class="card accent-chain fade-in" style="animation-delay: 0.05s">
+            <div class="card-header"><div class="card-title"><span class="card-icon">🔗</span>Mayor cadena registrada</div></div>
+            <strong id="metric-maxchain">-</strong>
+            <div class="trend">saltos</div>
+        </article>
+        <article class="card accent-connected fade-in" style="animation-delay: 0.1s">
+            <div class="card-header"><div class="card-title"><span class="card-icon">🌐</span>Red conectada</div></div>
+            <strong id="metric-connected">-</strong>
+            <div class="trend">usuarios alcanzables</div>
+        </article>
+        </div>
+    </section>
+
     <section class="grid">
         <article class="panel">
-            <h2>Cadena completa</h2>
+            <h2 id="cadena-title">Cadena completa</h2>
             <div class="toolbar">
                 <input id="cadena-id" type="number" min="1" value="1" placeholder="ID publicacion">
                 <button id="cadena-btn">Ver cadena</button>
             </div>
-            <div id="timeline" class="timeline"></div>
+            <div class="timeline-container"><div id="timeline" class="timeline"></div></div>
         </article>
 
         <aside class="panel">
@@ -227,27 +267,20 @@
 </main>
 
 <script>
+    // Mensajes y configuración
     const errorMsg = document.getElementById('error-msg');
+    const apiOrigin = 'http://localhost:8080';
 
-    // Verifica que exista una sesion local antes de mostrar el rastreo.
-    function verificarLogin() {
-        if (sessionStorage.getItem('faketraceAuth') !== 'true') {
-            window.location.href = 'login.html';
-        }
-    }
-
-    // Cierra la sesion local y vuelve al login.
-    function configurarLogout() {
-        document.getElementById('logout-link').addEventListener('click', (event) => {
-            event.preventDefault();
-            sessionStorage.removeItem('faketraceAuth');
-            sessionStorage.removeItem('faketraceUser');
-            window.location.href = 'login.html';
-        });
+    // Comentario: formatea numeros con separador de miles
+    function formatNumber(n) {
+        const num = Number(n) || 0;
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     }
 
     function mostrarError(mensaje) {
+        // Comentario: muestra error en el banner de la página
         errorMsg.textContent = mensaje;
+        errorMsg.style.color = 'var(--false)';
     }
 
     function limpiarError() {
@@ -255,7 +288,8 @@
     }
 
     async function obtenerJson(url, mensajeError) {
-        const response = await fetch(url);
+        const targetUrl = url.startsWith('http') ? url : `${apiOrigin}${url}`;
+        const response = await fetch(targetUrl);
         if (!response.ok) throw new Error(mensajeError);
         return response.json();
     }
@@ -264,54 +298,115 @@
         return item.usuario ?? item;
     }
 
-    // Carga la cadena de propagacion y la dibuja como linea de tiempo.
+    // Util: interpola dos colores hex y devuelve hex intermedio
+    function hexToRgb(hex) {
+        const v = hex.replace('#', '');
+        return [parseInt(v.substring(0,2),16), parseInt(v.substring(2,4),16), parseInt(v.substring(4,6),16)];
+    }
+    function rgbToHex(r,g,b){ return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+    function interpolateColor(hex1, hex2, factor){
+        const c1 = hexToRgb(hex1); const c2 = hexToRgb(hex2);
+        const r = Math.round(c1[0] + (c2[0]-c1[0])*factor);
+        const g = Math.round(c1[1] + (c2[1]-c1[1])*factor);
+        const b = Math.round(c1[2] + (c2[2]-c1[2])*factor);
+        return rgbToHex(r,g,b);
+    }
+
+    // Carga la cadena de propagacion y la dibuja con badges de salto y scroll interno.
     async function cargarCadena() {
         limpiarError();
         const id = document.getElementById('cadena-id').value;
-        if (!id) {
-            mostrarError('Ingresa un id de publicacion');
-            return;
-        }
+        if (!id) { mostrarError('Ingresa un id de publicacion'); return; }
 
         try {
             const cadena = await obtenerJson(`/api/rastreo/${id}/cadena`, 'No se encontro cadena para la publicacion');
-            const ordenada = [...cadena].sort((a, b) => (a.saltos ?? 0) - (b.saltos ?? 0));
-            document.getElementById('timeline').innerHTML = ordenada.map(item => {
+            const ordenada = [...cadena].sort((a,b) => (a.saltos ?? 0) - (b.saltos ?? 0));
+
+            // Calculos para colores y métricas
+            const maxSaltos = ordenada.length ? Math.max(...ordenada.map(i => Number(i.saltos) || 0)) : 0;
+            const uniqueUsers = new Set(ordenada.map(i => extraerUsuario(i).id)).size;
+
+            // Actualizar métricas superiores
+            const metricMax = document.getElementById('metric-maxchain');
+            const metricConnected = document.getElementById('metric-connected');
+            if (metricMax) metricMax.textContent = maxSaltos || 0;
+            if (metricConnected) metricConnected.textContent = uniqueUsers || 0;
+
+            // Actualizar titulo con contador de nodos
+            const titulo = document.getElementById('cadena-title');
+            if (titulo) titulo.textContent = `Cadena completa (${ordenada.length} nodos)`;
+
+            // Generar HTML para cada nodo con badge de salto (color degradado)
+            const cont = document.getElementById('timeline');
+            const green = '#2ed573'; const red = '#ff4757';
+            let html = '';
+            for (const item of ordenada) {
                 const usuario = extraerUsuario(item);
-                return `
-                    <div class="step">
-                        <strong>${usuario.nombre ?? 'Usuario desconocido'}</strong>
-                        <span>Saltos desde el origen: ${item.saltos ?? 0}</span>
-                    </div>
-                `;
-            }).join('');
+                const saltos = Number(item.saltos) || 0;
+                let color = green;
+                if (maxSaltos > 0 && saltos > 0) {
+                    const factor = Math.min(1, saltos / maxSaltos);
+                    color = interpolateColor(green, red, factor);
+                }
+
+                if (saltos === 0) {
+                    // Origen: icono y badge verde
+                    html += `
+                        <div class="step">
+                            <div class="jump"><div class="jump-badge origin" title="Origen">🎯</div></div>
+                            <div class="step-body">
+                                <strong>${usuario.nombre ?? 'Usuario desconocido'} <span class="origin-pill">Origen</span></strong>
+                                <span>Saltos desde el origen: ${saltos}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Nodo normal con badge numerico coloreado
+                    html += `
+                        <div class="step">
+                            <div class="jump"><div class="jump-badge" style="background:${color};">${saltos}</div></div>
+                            <div class="step-body">
+                                <strong>${usuario.nombre ?? 'Usuario desconocido'}</strong>
+                                <span>Saltos desde el origen: ${saltos}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            cont.innerHTML = html || '<p class="subtitle">No se encontraron nodos en la cadena.</p>';
+            // Resetear scroll al tope
+            const container = cont.parentElement; if (container) container.scrollTop = 0;
         } catch (error) {
             document.getElementById('timeline').innerHTML = '';
             mostrarError(error.message);
         }
     }
 
-    // Busca el camino mas corto entre dos usuarios y lo muestra como pasos.
+    // Busca el camino mas corto entre dos usuarios y lo muestra como pasos horizontales.
     async function cargarCamino() {
         limpiarError();
         const desde = document.getElementById('desde-id').value;
         const hasta = document.getElementById('hasta-id').value;
-
-        if (!desde || !hasta) {
-            mostrarError('Ingresa los dos ids de usuario');
-            return;
-        }
+        if (!desde || !hasta) { mostrarError('Ingresa los dos ids de usuario'); return; }
 
         try {
             const camino = await obtenerJson(`/api/rastreo/camino?desde=${desde}&hasta=${hasta}`, 'No se encontro camino entre usuarios');
-            document.getElementById('camino').innerHTML = camino.map(usuario => `
-                <div class="path-item">
-                    <div>
-                        <strong>${usuario.nombre ?? 'Usuario desconocido'}</strong><br>
-                        <span>ID ${usuario.id ?? '-'} · ${usuario.cantSeguidores ?? 0} seguidores</span>
-                    </div>
+            const cont = document.getElementById('camino');
+            if (!camino || camino.length === 0) {
+                cont.innerHTML = '<div class="path-error">No existe un camino entre los usuarios.</div>';
+                return;
+            }
+
+            // Construir pasos horizontales con flechas
+            const pasos = camino.map(usuario => `
+                <div class="path-step">
+                    <div class="step-icon">👤</div>
+                    <div class="step-name"><strong>${usuario.nombre ?? 'Usuario'}</strong><span>ID ${usuario.id ?? '-'} · ${formatNumber(usuario.cantSeguidores ?? 0)} seguidores</span></div>
                 </div>
-            `).join('');
+            `);
+
+            cont.innerHTML = `<div class="path-steps">${pasos.join('<div class="arrow">→</div>')}</div>`;
         } catch (error) {
             document.getElementById('camino').innerHTML = '';
             mostrarError(error.message);
@@ -320,8 +415,6 @@
 
     document.getElementById('cadena-btn').addEventListener('click', cargarCadena);
     document.getElementById('camino-btn').addEventListener('click', cargarCamino);
-    verificarLogin();
-    configurarLogout();
     cargarCadena();
 </script>
 </body>

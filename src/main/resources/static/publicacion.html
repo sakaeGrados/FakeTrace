@@ -7,159 +7,151 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/dist/vis-network.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/dist/vis-network.min.js"></script>
     <style>
+        /* VARIABLES compartidas con el dashboard para consistencia visual */
         :root {
-            --bg: #0f141b;
-            --panel: #171d26;
-            --panel-2: #1f2733;
+            --bg: #0f1117; /* fondo principal pedido */
+            --panel: #1a1d27; /* fondo de tarjetas */
+            --panel-2: #232836;
             --text: #edf2f7;
             --muted: #9aa7b7;
-            --line: #2d3746;
-            --accent: #32d0a0;
-            --accent-2: #5ca8ff;
-            --danger: #ff5c7a;
-            --warn: #f7c948;
+            --line: #2b3243;
+            --accent: #00d4aa; /* color acento pedido */
+            --false: #ff4757; /* color para 'Falsa' */
+            --true: #2ed573; /* color para 'Verificada' */
         }
 
+        /* Comentario: reseteo y caja global */
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
-            background: var(--bg);
+            background: radial-gradient(circle at top, rgba(0, 212, 170, 0.06), transparent 48%), var(--bg);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
         }
 
+        /* ====== HEADER replicado desde index.html para mantener exactitud visual ====== */
         header {
             position: sticky;
             top: 0;
             z-index: 10;
+            padding: 18px 32px;
+            background: rgba(15, 17, 23, 0.96);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(8px);
+        }
+
+        .header-inner {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 16px 28px;
-            background: rgba(15, 20, 27, 0.96);
-            border-bottom: 1px solid var(--line);
+            gap: 24px;
         }
 
-        .brand { font-size: 22px; font-weight: 700; }
-        nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .brand { display:flex; flex-direction:column; gap:4px; }
+        .brand-title { font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
+        .brand-subtitle { color: #aaaaaa; font-size: 13px; }
 
+        nav { display: flex; gap: 10px; flex-wrap: wrap; }
         nav a {
             color: var(--muted);
             text-decoration: none;
-            padding: 9px 12px;
-            border-radius: 6px;
+            padding: 10px 14px;
+            border-radius: 999px;
             font-size: 14px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
         }
-
         nav a.active, nav a:hover {
             color: var(--text);
             background: var(--panel-2);
+            border-color: rgba(0, 212, 170, 0.3);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.08);
         }
 
-        main {
-            width: min(1180px, calc(100% - 32px));
-            margin: 28px auto 44px;
-        }
-
-        h1 { margin: 0 0 8px; font-size: 30px; }
+        main { width: min(1180px, calc(100% - 32px)); margin: 28px auto 44px; }
+        h1 { margin: 0 0 8px; font-size: 2.2rem; }
         .subtitle { margin: 0 0 22px; color: var(--muted); }
 
-        .toolbar {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
-            flex-wrap: wrap;
-        }
-
-        input, button {
+        /* ====== Buscador rediseñado: mayor tamaño y énfasis visual ====== */
+        .toolbar { display:flex; gap:14px; align-items:center; margin-bottom:18px; }
+        #publicacion-id {
+            min-width: 320px;
+            padding: 14px 16px;
+            border-radius: 12px;
             border: 1px solid var(--line);
-            border-radius: 6px;
-            padding: 11px 12px;
-            font-size: 15px;
-        }
-
-        input {
-            min-width: 220px;
             background: var(--panel);
             color: var(--text);
+            font-size: 16px;
         }
-
-        button {
+        #buscar-btn {
             background: var(--accent);
             color: #06110d;
-            font-weight: 700;
+            font-weight: 800;
+            padding: 12px 18px;
+            border-radius: 12px;
+            border: none;
             cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 212, 170, 0.08);
+            font-size: 16px;
         }
 
-        .error {
-            min-height: 22px;
-            margin-bottom: 14px;
-            color: var(--danger);
-            font-weight: 600;
-        }
+        .error { min-height: 22px; margin-bottom: 14px; color: var(--false); font-weight: 600; }
 
-        .layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 340px;
-            gap: 18px;
-        }
+        /* Layout con grafo y panel lateral (paneles con estilo de dashboard) */
+        .layout { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; }
 
-        .panel {
-            background: var(--panel);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 18px;
-            min-width: 0;
-        }
+        .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; box-shadow: 0 16px 30px rgba(0,0,0,0.18); }
 
-        #grafo {
-            height: 560px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: #111821;
-        }
+        /* Grafo: bordes sutiles y fondo oscuro */
+        #grafo { height: 560px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 35%), #0b0f13; border: 1px solid var(--line); }
 
-        .details h2 { margin: 0 0 14px; font-size: 20px; }
+        /* Leyenda debajo del grafo */
+        .legend { display:flex; gap:14px; margin-top:12px; align-items:center; color:var(--muted); font-size:14px; }
+        .legend .item { display:flex; gap:8px; align-items:center; }
+        .legend .swatch { width:14px; height:14px; border-radius:4px; display:inline-block; border:1px solid rgba(255,255,255,0.06); }
+
+        /* Panel lateral detalle: campos estilo tarjeta del dashboard */
+        .details h2 { margin: 0 0 14px; font-size: 1.1rem; color: #aaaaaa; font-weight: 700; }
         .field { margin-bottom: 14px; }
-        .field span { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
-        .field strong, .field p { margin: 0; overflow-wrap: anywhere; }
+        .field .label { display:block; color: var(--muted); font-size:13px; margin-bottom:6px; }
+        .field .value { color: var(--text); font-weight:700; font-size:15px; display:flex; gap:8px; align-items:center; }
+        .field .icon { font-size:16px; opacity:0.95 }
 
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 5px 9px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 700;
-        }
+        .badge { display:inline-flex; align-items:center; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+        .badge.false { background: rgba(255,71,87,0.12); color: var(--false); }
+        .badge.true { background: rgba(46,213,115,0.12); color: var(--true); }
 
-        .badge.false { background: rgba(255, 92, 122, 0.15); color: var(--danger); }
-        .badge.true { background: rgba(50, 208, 160, 0.15); color: var(--accent); }
-        .origin { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+        .metric-card { margin-top: 14px; padding: 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--panel); border: 1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+        .metric-card .label { color: var(--muted); font-size:13px }
+        .metric-card .value { color: var(--text); font-weight:800; font-size:18px }
 
-        @media (max-width: 960px) {
-            header { align-items: flex-start; flex-direction: column; gap: 12px; }
-            .layout { grid-template-columns: 1fr; }
-            #grafo { height: 420px; }
-        }
+        @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } #grafo { height: 420px; } header { position: static; } }
     </style>
 </head>
 <body>
 <header>
-    <div class="brand">FakeTrace</div>
-    <nav>
-        <a href="index.html">Dashboard</a>
-        <a class="active" href="publicacion.html">Publicacion</a>
-        <a href="ranking.html">Ranking</a>
-        <a href="rastrear.html">Rastrear</a>
-        <a id="logout-link" href="login.html">Salir</a>
-    </nav>
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-title">🔍 FakeTrace</div>
+            <div class="brand-subtitle">Inteligencia de propagacion y verificacion</div>
+        </div>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a class="active" href="publicacion.html">Publicacion</a>
+            <a href="ranking.html">Ranking</a>
+            <a href="rastrear.html">Rastrear</a>
+        </nav>
+    </div>
 </header>
 
 <main>
-    <h1>Analisis de publicacion</h1>
-    <p class="subtitle">Explora la propagacion de una publicacion y su paciente cero.</p>
+    <div>
+        <h1>Analisis de publicacion</h1>
+        <p class="subtitle">Explorá cómo se propagó una publicación en la red</p>
+    </div>
 
     <section class="toolbar">
         <input id="publicacion-id" type="number" min="1" value="1" placeholder="ID de publicacion">
@@ -171,60 +163,63 @@
     <section class="layout">
         <article class="panel">
             <div id="grafo"></div>
+            <div class="legend">
+                <div class="item"><span class="swatch" style="background: #ff4757"></span> Publicación</div>
+                <div class="item"><span class="swatch" style="background: #f9ca24"></span> Paciente cero</div>
+                <div class="item"><span class="swatch" style="background: #00d4aa"></span> Usuario</div>
+            </div>
         </article>
 
         <aside class="panel details">
             <h2>Detalle</h2>
+
             <div class="field">
-                <span>Texto</span>
-                <p id="detalle-texto">Sin datos</p>
+                <span class="label">📝 Texto</span>
+                <div id="detalle-texto" class="value">Sin datos</div>
             </div>
+
             <div class="field">
-                <span>Estado</span>
-                <strong id="detalle-estado">-</strong>
+                <span class="label">⚠️ Estado</span>
+                <div id="detalle-estado" class="value">-</div>
             </div>
+
             <div class="field">
-                <span>Fuente</span>
-                <strong id="detalle-fuente">-</strong>
+                <span class="label">🌐 Fuente</span>
+                <div id="detalle-fuente" class="value">-</div>
             </div>
+
             <div class="field">
-                <span>Tema</span>
-                <strong id="detalle-tema">-</strong>
+                <span class="label">🏷️ Tema</span>
+                <div id="detalle-tema" class="value">-</div>
             </div>
+
             <div class="origin">
                 <div class="field">
-                    <span>Paciente cero</span>
-                    <strong id="origen-nombre">-</strong>
+                    <span class="label">🎯 Paciente cero</span>
+                    <div id="origen-nombre" class="value">-</div>
                 </div>
                 <div class="field">
-                    <span>Seguidores</span>
-                    <strong id="origen-seguidores">-</strong>
+                    <span class="label">👥 Seguidores</span>
+                    <div id="origen-seguidores" class="value">-</div>
                 </div>
             </div>
+
+            <div class="metric-card">
+                <div class="label">Total nodos en grafo</div>
+                <div class="value" id="total-nodos">-</div>
+            </div>
+
         </aside>
     </section>
 </main>
 
 <script>
     const errorMsg = document.getElementById('error-msg');
+    // Variables globales para permitir actualizar el grafo desde otras funciones (detalle/origen)
     let network;
-
-    // Verifica que exista una sesion local antes de mostrar la pantalla.
-    function verificarLogin() {
-        if (sessionStorage.getItem('faketraceAuth') !== 'true') {
-            window.location.href = 'login.html';
-        }
-    }
-
-    // Cierra la sesion local y vuelve al login.
-    function configurarLogout() {
-        document.getElementById('logout-link').addEventListener('click', (event) => {
-            event.preventDefault();
-            sessionStorage.removeItem('faketraceAuth');
-            sessionStorage.removeItem('faketraceUser');
-            window.location.href = 'login.html';
-        });
-    }
+    let graphNodes;
+    let graphEdges;
+    const apiOrigin = 'http://localhost:8080';
 
     function mostrarError(mensaje) {
         errorMsg.textContent = mensaje;
@@ -235,7 +230,8 @@
     }
 
     async function obtenerJson(url, mensajeError) {
-        const response = await fetch(url);
+        const targetUrl = url.startsWith('http') ? url : `${apiOrigin}${url}`;
+        const response = await fetch(targetUrl);
         if (!response.ok) throw new Error(mensajeError);
         return response.json();
     }
@@ -243,12 +239,27 @@
     // Carga los datos completos de la publicacion para el panel lateral.
     async function cargarDetalle(id) {
         const publicacion = await obtenerJson(`/api/publicacion/${id}`, 'No se encontro la publicacion');
+
         document.getElementById('detalle-texto').textContent = publicacion.texto ?? '-';
+        // Comentario: badge de estado mantiene la semantica, usando clases para estilo.
         document.getElementById('detalle-estado').innerHTML = publicacion.esVerificada
             ? '<span class="badge true">Verificada</span>'
             : '<span class="badge false">Falsa</span>';
         document.getElementById('detalle-fuente').textContent = publicacion.fuente?.nombre ?? '-';
         document.getElementById('detalle-tema').textContent = publicacion.tema?.nombre ?? '-';
+
+        // Si el grafo ya está cargado, actualizar color/size del nodo publicacion según verificado.
+        try {
+            const nodeId = `publicacion-${id}`;
+            if (graphNodes && graphNodes.get(nodeId)) {
+                const color = publicacion.esVerificada ? '#2ed573' : '#ff4757'; // usar colores pedidos
+                // Comentario: actualizamos solo la apariencia del nodo, sin tocar su id/label.
+                graphNodes.update({ id: nodeId, color: { background: color, border: '#ffffff' }, size: 36 });
+            }
+        } catch (e) {
+            // no bloquear la funcionalidad si la actualización del grafo falla
+            console.warn('No se pudo actualizar el color del nodo publicacion', e);
+        }
     }
 
     // Carga el nodo origen o paciente cero de la publicacion.
@@ -256,17 +267,32 @@
         const origen = await obtenerJson(`/api/publicacion/${id}/origen`, 'No se encontro el origen');
         document.getElementById('origen-nombre').textContent = origen.nombre ?? '-';
         document.getElementById('origen-seguidores').textContent = origen.cantSeguidores ?? 0;
+
+        // Si el grafo ya está cargado, destacar el nodo de paciente cero.
+        try {
+            const originNodeId = `usuario-${origen.id}`;
+            if (graphNodes && graphNodes.get(originNodeId)) {
+                // Comentario: color distintivo y mayor tamaño para paciente cero.
+                graphNodes.update({ id: originNodeId, color: { background: '#f9ca24', border: '#ffffff' }, size: 28, borderWidth: 3 });
+            }
+        } catch (e) {
+            console.warn('No se pudo actualizar el nodo origen', e);
+        }
     }
 
     // Renderiza el grafo de propagacion recibido en formato Vis.js.
     async function cargarGrafo(id) {
         const data = await obtenerJson(`/api/publicacion/${id}/grafo`, 'No se pudo cargar el grafo');
-        const nodes = new vis.DataSet(data.nodes ?? []);
-        const edges = new vis.DataSet(data.edges ?? []);
+
+        // Comentario: usamos DataSet global para poder actualizar nodos desde otras funciones.
+        graphNodes = new vis.DataSet(data.nodes ?? []);
+        graphEdges = new vis.DataSet(data.edges ?? []);
         const container = document.getElementById('grafo');
 
         if (network) network.destroy();
-        network = new vis.Network(container, { nodes, edges }, {
+
+        // Comentario: estilo de nodos y aristas ajustados para presentación en proyección.
+        network = new vis.Network(container, { nodes: graphNodes, edges: graphEdges }, {
             nodes: {
                 shape: 'dot',
                 size: 18,
@@ -274,20 +300,32 @@
                 borderWidth: 2
             },
             edges: {
-                arrows: 'to',
-                color: '#5ca8ff',
+                // Flechas más pequeñas y aristas más delgadas.
+                arrows: { to: { enabled: true, scaleFactor: 0.6 } },
+                color: 'rgba(154,167,183,0.10)',
+                width: 1,
                 font: { color: '#9aa7b7', size: 12, align: 'middle' },
                 smooth: { type: 'dynamic' }
             },
             groups: {
-                usuario: { color: { background: '#32d0a0', border: '#8ef0d0' } },
-                publicacion: { color: { background: '#ff5c7a', border: '#ff9aad' }, shape: 'box' }
+                // Usuarios con color acento y borde blanco.
+                usuario: { color: { background: '#00d4aa', border: '#ffffff' }, borderWidth: 3, shape: 'dot', size: 18 },
+                // Publicación por defecto en color 'falsa' y forma caja, luego se actualiza si es verificada.
+                publicacion: { color: { background: '#ff4757', border: '#ffffff' }, shape: 'box', size: 36 }
             },
             physics: {
                 stabilization: true,
                 barnesHut: { gravitationalConstant: -3500, springLength: 140 }
             }
         });
+
+        // Actualizar métrica de total de nodos en la tarjeta.
+        try {
+            const total = (graphNodes.get() || []).length;
+            document.getElementById('total-nodos').textContent = total;
+        } catch (e) {
+            console.warn('No se pudo actualizar la métrica de nodos', e);
+        }
     }
 
     // Ejecuta la busqueda completa para una publicacion.
@@ -307,8 +345,6 @@
     }
 
     document.getElementById('buscar-btn').addEventListener('click', buscarPublicacion);
-    verificarLogin();
-    configurarLogout();
     buscarPublicacion();
 </script>
 </body>

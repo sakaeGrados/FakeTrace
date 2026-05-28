@@ -13,6 +13,17 @@ import java.util.Map;
 @Repository
 public interface PublicacionRepository extends Neo4jRepository<Publicacion, Long> {
 
+    // Conteo simple sin usar id() interno.
+    @Query("MATCH (p:Publicacion) RETURN count(p)")
+    long countPublicaciones();
+
+    // CAMBIO: Conteos separados para la dona (proporcion global falsas vs verificadas).
+    @Query("MATCH (p:Publicacion) WHERE p.esVerificada = false RETURN count(p)")
+    long countPublicacionesFalsas();
+
+    @Query("MATCH (p:Publicacion) WHERE p.esVerificada = true RETURN count(p)")
+    long countPublicacionesVerificadas();
+
     // Top 3 publicaciones mas compartidas en formato simple para el dashboard.
     @Query("MATCH (p:Publicacion) " +
            "OPTIONAL MATCH (p)-[:ORIGINADA_EN]->(f:Fuente) " +

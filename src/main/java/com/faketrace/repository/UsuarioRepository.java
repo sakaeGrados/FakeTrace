@@ -11,6 +11,10 @@ import java.util.Map;
 @Repository
 public interface UsuarioRepository extends Neo4jRepository<Usuario, Long> {
 
+    // Conteo simple sin usar id() interno.
+    @Query("MATCH (u:Usuario) RETURN count(u)")
+    long countUsuarios();
+
     // Top 10 usuarios que mas publicaciones compartieron en formato simple para ranking.
     @Query("MATCH (u:Usuario)-[:COMPARTIO]->(p:Publicacion) " +
            "WITH u, count(p) AS cantidadCompartidos " +
@@ -28,13 +32,13 @@ public interface UsuarioRepository extends Neo4jRepository<Usuario, Long> {
 
     // Usuarios que compartieron la misma publicacion con menos de 60 segundos de diferencia.
     @Query("MATCH (u1:Usuario)-[c1:COMPARTIO]->(p:Publicacion)<-[c2:COMPARTIO]-(u2:Usuario) " +
-           "WHERE id(u1) < id(u2) " +
+           "WHERE elementId(u1) < elementId(u2) " +
            "AND c1.fecha = c2.fecha " +
            "AND abs(duration.inSeconds(datetime(c1.fecha + 'T' + c1.hora), datetime(c2.fecha + 'T' + c2.hora)).seconds) < 60 " +
            "RETURN DISTINCT {usuario: {id: u1.id, nombre: u1.nombre, cantSeguidores: u1.cantSeguidores, verificado: u1.verificado, fechaRegistro: u1.fechaRegistro}, publicacion: {id: p.id, texto: p.texto}, fecha: c1.fecha, hora: c1.hora, horaComparada: c2.hora} AS row " +
            "UNION " +
            "MATCH (u1:Usuario)-[c1:COMPARTIO]->(p:Publicacion)<-[c2:COMPARTIO]-(u2:Usuario) " +
-           "WHERE id(u1) < id(u2) " +
+           "WHERE elementId(u1) < elementId(u2) " +
            "AND c1.fecha = c2.fecha " +
            "AND abs(duration.inSeconds(datetime(c1.fecha + 'T' + c1.hora), datetime(c2.fecha + 'T' + c2.hora)).seconds) < 60 " +
            "RETURN DISTINCT {usuario: {id: u2.id, nombre: u2.nombre, cantSeguidores: u2.cantSeguidores, verificado: u2.verificado, fechaRegistro: u2.fechaRegistro}, publicacion: {id: p.id, texto: p.texto}, fecha: c2.fecha, hora: c2.hora, horaComparada: c1.hora} AS row")

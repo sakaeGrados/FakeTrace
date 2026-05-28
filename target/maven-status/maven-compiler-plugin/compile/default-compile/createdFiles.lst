@@ -2,6 +2,7 @@ com\faketrace\repository\FuenteRepository.class
 com\faketrace\model\Publicacion.class
 com\faketrace\service\DashboardService.class
 com\faketrace\repository\UsuarioRepository.class
+com\faketrace\config\CorsConfig.class
 com\faketrace\model\Compartio.class
 com\faketrace\model\Usuario.class
 com\faketrace\controller\AuthController.class
@@ -14,7 +15,8 @@ com\faketrace\controller\RastreoController.class
 com\faketrace\service\RastreoService.class
 com\faketrace\model\Fuente.class
 com\faketrace\FakeTraceApplication.class
-com\faketrace\controller\AuthController$LoginRequest.class
 com\faketrace\model\Tema.class
+com\faketrace\config\NoCacheFilter.class
+com\faketrace\controller\HomeController.class
 com\faketrace\repository\PublicacionRepository.class
 com\faketrace\controller\PublicacionController.class

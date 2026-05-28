@@ -6,68 +6,101 @@
     <title>FakeTrace - Dashboard</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <style>
+        /* CAMBIOS: Mejoras visuales para proyeccion + ajustes funcionales (grafico falsas/verificadas y badge de estado). */
         :root {
-            --bg: #0f141b;
-            --panel: #171d26;
-            --panel-2: #1f2733;
+            --bg: #0f1117;
+            --panel: #1a1d27;
+            --panel-2: #232836;
             --text: #edf2f7;
             --muted: #9aa7b7;
-            --line: #2d3746;
-            --accent: #32d0a0;
-            --accent-2: #5ca8ff;
-            --danger: #ff5c7a;
+            --line: #2b3243;
+            --accent: #00d4aa;
+            --false: #ff4757;
+            --true: #2ed573;
+            --glow: rgba(0, 212, 170, 0.2);
         }
 
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
-            background: var(--bg);
+            background: radial-gradient(circle at top, rgba(0, 212, 170, 0.08), transparent 48%), var(--bg);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
         }
 
         header {
             position: sticky;
             top: 0;
             z-index: 10;
+            padding: 18px 32px;
+            background: rgba(15, 17, 23, 0.96);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(8px);
+        }
+
+        .header-inner {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 16px 28px;
-            background: rgba(15, 20, 27, 0.96);
-            border-bottom: 1px solid var(--line);
+            gap: 24px;
         }
 
-        .brand { font-size: 22px; font-weight: 700; letter-spacing: 0; }
+        .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
 
-        nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .brand-title {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .brand-subtitle {
+            /* CAMBIO: mas contraste para proyeccion (minimo #aaaaaa). */
+            color: #aaaaaa;
+            font-size: 13px;
+        }
+
+        nav { display: flex; gap: 10px; flex-wrap: wrap; }
 
         nav a {
             color: var(--muted);
             text-decoration: none;
-            padding: 9px 12px;
-            border-radius: 6px;
+            padding: 10px 14px;
+            border-radius: 999px;
             font-size: 14px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
         }
 
         nav a.active, nav a:hover {
             color: var(--text);
             background: var(--panel-2);
+            border-color: rgba(0, 212, 170, 0.3);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.08);
         }
 
         main {
             width: min(1180px, calc(100% - 32px));
-            margin: 28px auto 44px;
+            margin: 28px auto 52px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
         }
 
-        h1 { margin: 0 0 8px; font-size: 30px; }
+        /* CAMBIO: jerarquia visual mas fuerte para el titulo principal. */
+        h1 { margin: 0 0 8px; font-size: 2.2rem; }
         .subtitle { margin: 0 0 24px; color: var(--muted); }
 
         .error {
             min-height: 22px;
-            margin-bottom: 16px;
-            color: var(--danger);
+            margin-bottom: 6px;
+            color: var(--false);
             font-weight: 600;
         }
 
@@ -75,27 +108,87 @@
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 16px;
-            margin-bottom: 20px;
         }
 
         .card, .panel {
             background: var(--panel);
             border: 1px solid var(--line);
-            border-radius: 8px;
+            border-radius: 12px;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
         }
 
-        .card { padding: 18px; }
-        .card span { display: block; color: var(--muted); font-size: 13px; }
-        .card strong { display: block; margin-top: 10px; font-size: 34px; }
+        .card {
+            /* CAMBIO: menos padding inferior para evitar espacio vacio. */
+            padding: 18px 18px 10px 18px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            /* CAMBIO: borde lateral mas visible (4px). */
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
+        }
+
+        .card.accent-users::before { background: #7aa5ff; }
+        .card.accent-posts::before { background: var(--accent); }
+        .card.accent-sources::before { background: #ffb86b; }
+        .card.accent-topics::before { background: #c77dff; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .card-icon {
+            font-size: 18px;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+        }
+
+        .card strong {
+            display: block;
+            margin-top: 10px;
+            font-size: 36px;
+        }
+
+        .trend {
+            margin-top: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 212, 170, 0.1);
+            color: var(--accent);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+        }
 
         .grid {
             display: grid;
-            grid-template-columns: 1.1fr 0.9fr;
+            grid-template-columns: 1.2fr 0.8fr;
             gap: 18px;
         }
 
         .panel { padding: 18px; min-width: 0; }
-        .panel h2 { margin: 0 0 16px; font-size: 20px; }
+        /* CAMBIO: titulos de panel mas suaves para jerarquia y proyeccion. */
+        .panel h2 { margin: 0 0 16px; font-size: 1.1rem; color: #aaaaaa; font-weight: 700; }
 
         table {
             width: 100%;
@@ -113,57 +206,180 @@
         th { color: var(--muted); font-weight: 600; }
         td:last-child, th:last-child { text-align: right; }
 
+        .rank {
+            font-size: 18px;
+        }
+
+        .top-row {
+            background: rgba(0, 212, 170, 0.08);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #0f1117;
+        }
+
+        .badge.false { background: var(--false); color: #fff; }
+        .badge.true { background: var(--true); color: #0f1117; }
+        .badge.unknown { background: #ffdd59; color: #1f1f1f; }
+
         .chart-wrap { height: 320px; }
 
+        /* ====== CAMBIO: layout interno del card de graficos (dos charts) ====== */
+        .viz-grid{
+            display:flex;
+            gap:14px;
+            align-items:stretch;
+        }
+
+        .viz-block{
+            flex:1;
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+        }
+
+        .viz-h2{
+            margin:0 0 10px;
+            font-size:1.1rem;
+            color:#aaaaaa;
+            font-weight:700;
+        }
+
+        /* Alturas pensadas para mantenerse dentro del card */
+        .donut-wrap{ flex:1; min-height:260px; }
+        .bars-wrap{ flex:1; min-height:260px; }
+
+        @media (max-width: 900px){
+            .viz-grid{ flex-direction:column; }
+            .donut-wrap, .bars-wrap{ min-height:260px; }
+        }
+
+        /* CAMBIO: separador sutil entre header y contenido. */
+        .content-separator {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(154, 167, 183, 0.22), transparent);
+        }
+
+        .fade-in {
+            opacity: 0;
+            transform: translateY(14px);
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 1100px) {
+            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
         @media (max-width: 900px) {
-            header { align-items: flex-start; flex-direction: column; gap: 12px; }
+            header { position: static; }
+            .header-inner { flex-direction: column; align-items: flex-start; }
             .metrics, .grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 <header>
-    <div class="brand">FakeTrace</div>
-    <nav>
-        <a class="active" href="index.html">Dashboard</a>
-        <a href="publicacion.html">Publicacion</a>
-        <a href="ranking.html">Ranking</a>
-        <a href="rastrear.html">Rastrear</a>
-        <a id="logout-link" href="login.html">Salir</a>
-    </nav>
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-title">🔍 FakeTrace</div>
+            <div class="brand-subtitle">Inteligencia de propagacion y verificacion</div>
+        </div>
+        <nav>
+            <a class="active" href="index.html">Dashboard</a>
+            <a href="publicacion.html">Publicacion</a>
+            <a href="ranking.html">Ranking</a>
+            <a href="rastrear.html">Rastrear</a>
+        </nav>
+    </div>
 </header>
 
+<div class="content-separator"></div>
+
 <main>
-    <h1>Dashboard general</h1>
-    <p class="subtitle">Resumen de usuarios, publicaciones, fuentes y propagacion por tema.</p>
+    <div>
+        <h1>Dashboard general</h1>
+        <p class="subtitle">Resumen en tiempo real de usuarios, publicaciones, fuentes y propagacion por tema.</p>
+    </div>
     <div id="error-msg" class="error"></div>
 
     <section class="metrics">
-        <article class="card"><span>Total usuarios</span><strong id="total-usuarios">-</strong></article>
-        <article class="card"><span>Total publicaciones</span><strong id="total-publicaciones">-</strong></article>
-        <article class="card"><span>Total fuentes</span><strong id="total-fuentes">-</strong></article>
-        <article class="card"><span>Total temas</span><strong id="total-temas">-</strong></article>
+        <article class="card accent-users fade-in" style="animation-delay: 0.05s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">👥</span>Total usuarios</div>
+            </div>
+            <strong id="total-usuarios">-</strong>
+            <div class="trend">en red activa</div>
+        </article>
+        <article class="card accent-posts fade-in" style="animation-delay: 0.1s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">📰</span>Total publicaciones</div>
+            </div>
+            <strong id="total-publicaciones">-</strong>
+            <div class="trend">flujo constante</div>
+        </article>
+        <article class="card accent-sources fade-in" style="animation-delay: 0.15s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">🌐</span>Total fuentes</div>
+            </div>
+            <strong id="total-fuentes">-</strong>
+            <div class="trend">origenes en monitoreo</div>
+        </article>
+        <article class="card accent-topics fade-in" style="animation-delay: 0.2s">
+            <div class="card-header">
+                <div class="card-title"><span class="card-icon">🏷️</span>Total temas</div>
+            </div>
+            <strong id="total-temas">-</strong>
+            <div class="trend">tendencias activas</div>
+        </article>
     </section>
 
     <section class="grid">
-        <article class="panel">
+        <article class="panel fade-in" style="animation-delay: 0.25s">
             <h2>Top 3 publicaciones</h2>
             <table>
                 <thead>
                 <tr>
-                    <th>ID</th>
+                    <th>Ranking</th>
                     <th>Texto</th>
+                    <th>Estado</th>
                     <th>Compartidos</th>
                 </tr>
                 </thead>
                 <tbody id="top-publicaciones"></tbody>
+                <tfoot id="top-publicaciones-totales"></tfoot>
             </table>
         </article>
 
-        <article class="panel">
-            <h2>Falsas por tema</h2>
-            <div class="chart-wrap">
-                <canvas id="grafico-temas"></canvas>
+        <article class="panel fade-in" style="animation-delay: 0.3s">
+            <div class="viz-grid">
+                <section class="viz-block">
+                    <h2 class="viz-h2">Proporción de desinformación en la red</h2>
+                    <div class="donut-wrap">
+                        <canvas id="grafico-dona"></canvas>
+                    </div>
+                </section>
+
+                <section class="viz-block">
+                    <h2 class="viz-h2">Temas con más desinformación</h2>
+                    <div class="bars-wrap">
+                        <canvas id="grafico-barras-falsas"></canvas>
+                    </div>
+                </section>
             </div>
         </article>
     </section>
@@ -171,31 +387,17 @@
 
 <script>
     const errorMsg = document.getElementById('error-msg');
-    let chartTemas;
-
-    // Verifica que exista una sesion local antes de mostrar el dashboard.
-    function verificarLogin() {
-        if (sessionStorage.getItem('faketraceAuth') !== 'true') {
-            window.location.href = 'login.html';
-        }
-    }
-
-    // Cierra la sesion local y vuelve al login.
-    function configurarLogout() {
-        document.getElementById('logout-link').addEventListener('click', (event) => {
-            event.preventDefault();
-            sessionStorage.removeItem('faketraceAuth');
-            sessionStorage.removeItem('faketraceUser');
-            window.location.href = 'login.html';
-        });
-    }
+    let chartDona;
+    let chartBarrasFalsas;
+    const apiOrigin = 'http://localhost:8080';
 
     function mostrarError(mensaje) {
         errorMsg.textContent = mensaje;
     }
 
     async function obtenerJson(url, mensajeError) {
-        const response = await fetch(url);
+        const targetUrl = url.startsWith('http') ? url : `${apiOrigin}${url}`;
+        const response = await fetch(targetUrl);
         if (!response.ok) throw new Error(mensajeError);
         return response.json();
     }
@@ -213,52 +415,231 @@
         }
     }
 
+    function resolverEstado(publicacion) {
+        // CAMBIO: el backend expone esVerificada (Boolean). false => "Falsa", true => "Verificada".
+        if (publicacion.esVerificada === false) {
+            return { label: 'Falsa', className: 'false' };
+        }
+        if (publicacion.esVerificada === true) {
+            return { label: 'Verificada', className: 'true' };
+        }
+        return { label: 'Sin datos', className: 'unknown' };
+    }
+
+    function resolverRanking(index) {
+        if (index === 0) return '🥇';
+        if (index === 1) return '🥈';
+        return '🥉';
+    }
+
     // Carga la tabla de publicaciones con mayor propagacion.
     async function cargarTopPublicaciones() {
         try {
             const publicaciones = await obtenerJson('/api/dashboard/top-publicaciones', 'No se pudieron cargar las publicaciones');
             const tbody = document.getElementById('top-publicaciones');
-            tbody.innerHTML = publicaciones.map(publicacion => `
+            const tfoot = document.getElementById('top-publicaciones-totales');
+
+            const totalCompartidos = (publicaciones ?? []).reduce((acc, p) => acc + (Number(p?.cantCompartidos) || 0), 0);
+
+            tbody.innerHTML = publicaciones.map((publicacion, index) => {
+                const estado = resolverEstado(publicacion);
+                return `
+                    <tr class="${index === 0 ? 'top-row' : ''}">
+                        <td class="rank">${resolverRanking(index)}</td>
+                        <td>${publicacion.texto ?? '-'}</td>
+                        <td><span class="badge ${estado.className}">${estado.label}</span></td>
+                        <td>${publicacion.cantCompartidos ?? 0}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // CAMBIO: fila de totales al pie de la tabla.
+            tfoot.innerHTML = `
                 <tr>
-                    <td>${publicacion.id ?? '-'}</td>
-                    <td>${publicacion.texto ?? '-'}</td>
-                    <td>${publicacion.cantCompartidos ?? 0}</td>
+                    <td colspan="3" style="color: #aaaaaa; font-weight: 700;">Total compartidos en red</td>
+                    <td style="text-align: right; font-weight: 800;">${totalCompartidos}</td>
                 </tr>
-            `).join('');
+            `;
         } catch (error) {
             mostrarError(error.message);
         }
     }
 
-    // Carga el grafico de barras con publicaciones falsas por tema.
-    async function cargarGraficoPorTema() {
-        try {
-            const datos = await obtenerJson('/api/dashboard/por-tema', 'No se pudo cargar el grafico por tema');
-            const labels = datos.map(item => item.tema?.nombre ?? item.nombre ?? 'Sin tema');
-            const valores = datos.map(item => item.cantidadPublicacionesFalsas ?? item.cantidad ?? 0);
+    // ====== CAMBIO: 2 visualizaciones separadas (dona + barras horizontales) ======
 
-            if (chartTemas) chartTemas.destroy();
-            chartTemas = new Chart(document.getElementById('grafico-temas'), {
-                type: 'bar',
+    // Plugin para mostrar texto central (porcentaje) en la dona.
+    const pluginTextoCentralDona = {
+        id: 'textoCentralDona',
+        // Comentario: dibuja el porcentaje de falsas en el centro de la dona.
+        beforeDraw(chart, args, pluginOptions) {
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return;
+
+            const falsas = Number(pluginOptions?.falsas ?? 0);
+            const verificadas = Number(pluginOptions?.verificadas ?? 0);
+            const total = falsas + verificadas;
+
+            const porcentajeFalsas = total > 0 ? Math.round((falsas / total) * 100) : 0;
+            const label = total > 0 ? `${porcentajeFalsas}%` : 'N/A';
+
+            const centerX = (chartArea.left + chartArea.right) / 2;
+            const centerY = (chartArea.top + chartArea.bottom) / 2;
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Texto grande (porcentaje de falsas)
+            ctx.fillStyle = '#edf2f7';
+            ctx.font = '800 40px "Segoe UI", Arial, Helvetica, sans-serif';
+            ctx.fillText(label, centerX, centerY - 6);
+
+            // Subtitulo
+            ctx.fillStyle = '#9aa7b7';
+            ctx.font = '700 12px "Segoe UI", Arial, Helvetica, sans-serif';
+            ctx.fillText('falsas', centerX, centerY + 26);
+
+            ctx.restore();
+        }
+    };
+
+    // Plugin para imprimir el valor exacto al final de cada barra horizontal.
+    const pluginValoresBarras = {
+        id: 'valoresBarras',
+        // Comentario: agrega el numero exacto de falsas al lado de cada barra.
+        afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            const meta = chart.getDatasetMeta(0);
+            const dataset = chart.data.datasets[0];
+            if (!meta?.data?.length) return;
+
+            ctx.save();
+            ctx.fillStyle = '#edf2f7';
+            ctx.font = '700 12px "Segoe UI", Arial, Helvetica, sans-serif';
+            ctx.textBaseline = 'middle';
+
+            meta.data.forEach((bar, index) => {
+                const value = dataset.data[index] ?? 0;
+                const x = bar.x + 10; // un poco a la derecha del fin de la barra
+                const y = bar.y;
+                ctx.fillText(String(value), x, y);
+            });
+
+            ctx.restore();
+        }
+    };
+
+    // Visualizacion 1: Dona con proporcion global falsas vs verificadas.
+    async function cargarDonaProporcion() {
+        try {
+            // Comentario: usamos /metricas porque ahora el backend expone totalFalsas/totalVerificadas.
+            const metricas = await obtenerJson('/api/dashboard/metricas', 'No se pudieron cargar las metricas');
+            // CAMBIO: claves pedidas: totalFalsas / totalVerificadas.
+            const totalFalsas = Number(metricas.totalFalsas ?? 0);
+            const totalVerificadas = Number(metricas.totalVerificadas ?? 0);
+
+            const ctx = document.getElementById('grafico-dona');
+            if (chartDona) chartDona.destroy();
+
+            chartDona = new Chart(ctx, {
+                type: 'doughnut',
                 data: {
-                    labels,
+                    labels: ['Falsas', 'Verificadas'],
                     datasets: [{
-                        label: 'Publicaciones falsas',
-                        data: valores,
-                        backgroundColor: '#32d0a0',
-                        borderColor: '#5ca8ff',
-                        borderWidth: 1
+                        data: [totalFalsas, totalVerificadas],
+                        // Comentario: colores solicitados para impacto en proyeccion.
+                        backgroundColor: ['#ff4757', '#2ed573'],
+                        borderColor: '#1a1d27',
+                        borderWidth: 4,
+                        hoverOffset: 6
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: '#edf2f7' } } },
-                    scales: {
-                        x: { ticks: { color: '#9aa7b7' }, grid: { color: '#2d3746' } },
-                        y: { ticks: { color: '#9aa7b7', precision: 0 }, grid: { color: '#2d3746' } }
+                    cutout: '70%', // Comentario: dona mas marcada para texto central
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#edf2f7', boxWidth: 14, padding: 14 }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a1d27',
+                            borderColor: '#2b3243',
+                            borderWidth: 1,
+                            titleColor: '#edf2f7',
+                            bodyColor: '#edf2f7'
+                        },
+                        // Comentario: valores para el plugin central.
+                        textoCentralDona: { falsas: totalFalsas, verificadas: totalVerificadas }
                     }
-                }
+                },
+                plugins: [pluginTextoCentralDona]
+            });
+        } catch (error) {
+            mostrarError(error.message);
+        }
+    }
+
+    // Visualizacion 2: Barras horizontales por falsas (desc) por tema.
+    async function cargarBarrasTemasDesinfo() {
+        try {
+            const datos = await obtenerJson('/api/dashboard/por-tema', 'No se pudo cargar el grafico por tema');
+
+            const ordenado = (datos ?? [])
+                .map(x => ({
+                    tema: x?.tema ?? 'Sin tema',
+                    falsas: Number(x?.falsas) || 0
+                }))
+                .sort((a, b) => b.falsas - a.falsas);
+
+            const labels = ordenado.map(x => x.tema);
+            const falsas = ordenado.map(x => x.falsas);
+
+            const ctx = document.getElementById('grafico-barras-falsas');
+            if (chartBarrasFalsas) chartBarrasFalsas.destroy();
+
+            chartBarrasFalsas = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Falsas',
+                        data: falsas,
+                        backgroundColor: 'rgba(255, 71, 87, 0.85)',
+                        borderColor: '#ff4757',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    // Comentario: barras horizontales para leer temas rapido en proyeccion.
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1d27',
+                            borderColor: '#2b3243',
+                            borderWidth: 1,
+                            titleColor: '#edf2f7',
+                            bodyColor: '#edf2f7'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#9aa7b7', font: { size: 12 } },
+                            grid: { display: false }
+                        },
+                        x: {
+                            ticks: { color: '#9aa7b7', precision: 0 },
+                            grid: { color: '#2b3243' }
+                        }
+                    }
+                },
+                plugins: [pluginValoresBarras]
             });
         } catch (error) {
             mostrarError(error.message);
@@ -267,11 +648,9 @@
 
     // Inicializa el dashboard al cargar la pagina.
     async function iniciarDashboard() {
-        await Promise.all([cargarMetricas(), cargarTopPublicaciones(), cargarGraficoPorTema()]);
+        await Promise.all([cargarMetricas(), cargarTopPublicaciones(), cargarDonaProporcion(), cargarBarrasTemasDesinfo()]);
     }
 
-    verificarLogin();
-    configurarLogout();
     iniciarDashboard();
 </script>
 </body>
